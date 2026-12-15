@@ -5,6 +5,12 @@ import type { FatRate, AnimalType } from '../types/dairyTypes';
 import toast from 'react-hot-toast';
 import { Save, Trash2, Info, RefreshCw, Pencil, X, Check } from 'lucide-react';
 
+// Round to 2 decimals (e.g. 80.75) to avoid floating-point noise like 80.75000001
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+// Format a rate for display with exactly 2 decimals
+const fmtRate = (n: number | string) => Number(n).toFixed(2);
+
 const ANIMAL_CONFIG = {
   COW: {
     label: 'गाय (Cow)',
@@ -61,7 +67,7 @@ export default function FatRatesPage() {
 
   // ── Multi-SNF form (one fat, many SNF+rate rows) ───────────────────────────
   const [multiFat,    setMultiFat]    = useState('');
-  const [multiRates,  setMultiRates]  = useState<Record<number, string>>({}); // snf -> rate string
+  const [multiRates,  setMultiRates]  = useState<Record<number, string>>({});
   const [multiSaving, setMultiSaving] = useState(false);
 
   // ── Inline edit state ──────────────────────────────────────────────────────
@@ -73,14 +79,13 @@ export default function FatRatesPage() {
   const [bulkFrom,  setBulkFrom]  = useState('');
   const [bulkTo,    setBulkTo]    = useState('');
   const [bulkStep,  setBulkStep]  = useState('0.1');
-  const [bulkSnf,   setBulkSnf]   = useState(''); // optional — applied to every row in the batch
+  const [bulkSnf,   setBulkSnf]   = useState(''); 
   const [bulkRate1, setBulkRate1] = useState('');
   const [bulkRate2, setBulkRate2] = useState('');
   const [bulking,   setBulking]   = useState(false);
 
   const cfg = ANIMAL_CONFIG[activeTab];
 
-  // Sort by fat% then SNF so same-fat rows sit next to each other in the table
   const rates = [...(activeTab === 'COW' ? cowRates : bufRates)].sort((a, b) => {
     if (a.fatPercentage !== b.fatPercentage) return a.fatPercentage - b.fatPercentage;
     const aSnf = a.snf ?? -1;
@@ -90,7 +95,6 @@ export default function FatRatesPage() {
 
   useEffect(() => { if (activeBranchCode) loadAll(); }, [activeBranchCode]);
 
-  // ── No branch guard ────────────────────────────────────────────────────────
   if (!activeBranchCode) {
     return (
       <div className="max-w-3xl mx-auto p-8 text-center text-gray-400">
@@ -100,7 +104,6 @@ export default function FatRatesPage() {
     );
   }
 
-  // ── Load ───────────────────────────────────────────────────────────────────
   const loadAll = async () => {
     setLoading(true);
     try {
@@ -132,25 +135,21 @@ export default function FatRatesPage() {
     setBulkFrom(''); setBulkTo(''); setBulkSnf(''); setBulkRate1(''); setBulkRate2('');
   };
 
-  // ── Single-entry validation ──────────────────────────────────────────────────
   const fatInvalid = form.fat !== '' && (() => {
     const f = parseFloat(form.fat);
     return isNaN(f) || f < cfg.minFat || f > cfg.maxFat;
   })();
 
-  // ── Multi-SNF validation ─────────────────────────────────────────────────────
   const multiFatInvalid = multiFat !== '' && (() => {
     const f = parseFloat(multiFat);
     return isNaN(f) || f < cfg.minFat || f > cfg.maxFat;
   })();
 
-  // ── Edit form validation ───────────────────────────────────────────────────
   const editFatInvalid = editForm.fat !== '' && (() => {
     const f = parseFloat(editForm.fat);
     return isNaN(f) || f < cfg.minFat || f > cfg.maxFat;
   })();
 
-  // ── Single-entry save ────────────────────────────────────────────────────────
   const handleSave = async () => {
     if (!activeBranchCode) { toast.error('कृपया प्रथम शाखा निवडा'); return; }
     if (!form.fat || !form.rate) { toast.error('दोन्ही फील्ड आवश्यक आहेत'); return; }
@@ -161,7 +160,7 @@ export default function FatRatesPage() {
         animalType:    activeTab,
         fatPercentage: parseFloat(form.fat),
         snf:           form.snf ? parseFloat(form.snf) : undefined,
-        ratePerLiter:  parseFloat(form.rate),
+        ratePerLiter:  round2(parseFloat(form.rate)),
       });
       toast.success('दर जतन झाला');
       setForm({ fat: '', snf: '', rate: '' });
@@ -174,7 +173,6 @@ export default function FatRatesPage() {
     }
   };
 
-  // ── Multi-SNF save: one fat value, several SNF+rate rows in one go ──────────
   const handleMultiSnfSave = async () => {
     if (!activeBranchCode) { toast.error('कृपया प्रथम शाखा निवडा'); return; }
     if (!multiFat || multiFatInvalid) { toast.error(`फॅट ${cfg.minFat}% – ${cfg.maxFat}% च्या आत असावा`); return; }
@@ -196,7 +194,7 @@ export default function FatRatesPage() {
           animalType:    activeTab,
           fatPercentage: fat,
           snf:           e.snf,
-          ratePerLiter:  rateNum,
+          ratePerLiter:  round2(rateNum),
         });
         saved++;
       }
@@ -224,13 +222,12 @@ export default function FatRatesPage() {
     }
   };
 
-  // ── Inline edit handlers ───────────────────────────────────────────────────
   const startEdit = (r: FatRate) => {
     setEditingId(r.id!);
     setEditForm({
       fat:  String(r.fatPercentage),
       snf:  r.snf !== undefined && r.snf !== null ? String(r.snf) : '',
-      rate: String(r.ratePerLiter),
+      rate: fmtRate(r.ratePerLiter),
     });
   };
 
@@ -250,7 +247,7 @@ export default function FatRatesPage() {
         animalType:    activeTab,
         fatPercentage: parseFloat(editForm.fat),
         snf:           editForm.snf ? parseFloat(editForm.snf) : undefined,
-        ratePerLiter:  parseFloat(editForm.rate),
+        ratePerLiter:  round2(parseFloat(editForm.rate)),
       });
       toast.success('दर अपडेट झाला ✓');
       cancelEdit();
@@ -263,7 +260,6 @@ export default function FatRatesPage() {
     }
   };
 
-  // ── Bulk save (fat range, single/no SNF applied to every row) ──────────────
   const handleBulkSave = async () => {
     if (!activeBranchCode) { toast.error('कृपया प्रथम शाखा निवडा'); return; }
 
@@ -298,7 +294,7 @@ export default function FatRatesPage() {
           animalType:    activeTab,
           fatPercentage: points[i],
           snf:           snfValue,
-          ratePerLiter:  Math.round(interpolatedRate * 100) / 100,
+          ratePerLiter:  round2(interpolatedRate),
         });
         saved++;
       }
@@ -314,7 +310,6 @@ export default function FatRatesPage() {
     }
   };
 
-  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="max-w-3xl mx-auto space-y-5">
 
@@ -415,7 +410,7 @@ export default function FatRatesPage() {
 
             <div className="flex-1 min-w-[120px]">
               <label className="block text-xs font-semibold text-gray-500 mb-1">दर (₹/Liter)</label>
-              <input type="number" step="0.5" value={form.rate}
+              <input type="number" step="0.01" value={form.rate}
                 onChange={e => setForm({ ...form, rate: e.target.value })}
                 onKeyDown={e => e.key === 'Enter' && handleSave()}
                 placeholder={cfg.ratePlaceholder}
@@ -456,7 +451,7 @@ export default function FatRatesPage() {
               {cfg.snfOptions.map(snf => (
                 <div key={snf}>
                   <label className="block text-xs font-semibold text-gray-500 mb-1">SNF {snf}% चा दर ₹</label>
-                  <input type="number" step="0.1"
+                  <input type="number" step="0.01"
                     value={multiRates[snf] ?? ''}
                     onChange={e => setMultiRates({ ...multiRates, [snf]: e.target.value })}
                     placeholder={cfg.ratePlaceholder}
@@ -514,13 +509,13 @@ export default function FatRatesPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 mb-1">पहिला दर ₹</label>
-                <input type="number" step="0.1" value={bulkRate1}
+                <input type="number" step="0.01" value={bulkRate1}
                   onChange={e => setBulkRate1(e.target.value)} placeholder={cfg.ratePlaceholder}
                   className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-green-400 outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 mb-1">शेवटचा दर ₹</label>
-                <input type="number" step="0.1" value={bulkRate2}
+                <input type="number" step="0.01" value={bulkRate2}
                   onChange={e => setBulkRate2(e.target.value)} placeholder="50.00"
                   className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-green-400 outline-none" />
               </div>
@@ -641,7 +636,7 @@ export default function FatRatesPage() {
                       <td className="px-3 py-2 text-center">
                         <input
                           type="number"
-                          step="0.5"
+                          step="0.01"
                           value={editForm.rate}
                           onChange={e => setEditForm({ ...editForm, rate: e.target.value })}
                           onKeyDown={e => {
@@ -686,7 +681,7 @@ export default function FatRatesPage() {
                       {r.snf !== undefined && r.snf !== null ? `${r.snf}%` : '—'}
                     </td>
                     <td className="px-5 py-3 text-center font-bold text-gray-800 text-base">
-                      ₹{r.ratePerLiter}
+                      ₹{fmtRate(r.ratePerLiter)}
                     </td>
                     <td className="px-5 py-3 text-center">
                       <div className="flex items-center justify-center gap-1">
@@ -716,7 +711,7 @@ export default function FatRatesPage() {
                   </td>
                   <td></td>
                   <td className="px-5 py-2 text-center">
-                    ₹{Math.min(...rates.map(r => r.ratePerLiter))} – ₹{Math.max(...rates.map(r => r.ratePerLiter))}
+                    ₹{fmtRate(Math.min(...rates.map(r => r.ratePerLiter)))} – ₹{fmtRate(Math.max(...rates.map(r => r.ratePerLiter)))}
                   </td>
                   <td></td>
                 </tr>

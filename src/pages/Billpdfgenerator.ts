@@ -499,11 +499,11 @@ function buildDayRows(
   return grouped.map(({ date, morning, evening }) => {
     const d = format(parseISO(date), 'dd/MM/yy');
     const mCells = morning
-      ? `<td class="num">${Number(morning.liters).toFixed(1)}</td><td class="num">${Number(morning.fat).toFixed(1)}</td>${hasSnf ? `<td class="num">${morning.snf != null ? Number(morning.snf).toFixed(1) : '-'}</td>` : ''}<td class="num">${Number(morning.ratePerLiter ?? 0).toFixed(1)}</td><td class="num">${n(morning.amount)}</td>`
-      : `<td colspan="${sessionColspan}" style="text-align:center;color:#aaa">-</td>`;
-    const eCells = evening
-      ? `<td class="num">${Number(evening.liters).toFixed(1)}</td><td class="num">${Number(evening.fat).toFixed(1)}</td>${hasSnf ? `<td class="num">${evening.snf != null ? Number(evening.snf).toFixed(1) : '-'}</td>` : ''}<td class="num">${Number(evening.ratePerLiter ?? 0).toFixed(1)}</td><td class="num">${n(evening.amount)}</td>`
-      : `<td colspan="${sessionColspan}" style="text-align:center;color:#aaa">-</td>`;
+  ? `<td class="num">${Number(morning.liters).toFixed(1)}</td><td class="num">${Number(morning.fat).toFixed(1)}</td>${hasSnf ? `<td class="num">${morning.snf != null ? Number(morning.snf).toFixed(1) : '-'}</td>` : ''}<td class="num">${Number(morning.ratePerLiter ?? 0).toFixed(2)}</td><td class="num">${n(morning.amount)}</td>`
+  : `<td colspan="${sessionColspan}" style="text-align:center;color:#aaa">-</td>`;
+const eCells = evening
+  ? `<td class="num">${Number(evening.liters).toFixed(1)}</td><td class="num">${Number(evening.fat).toFixed(1)}</td>${hasSnf ? `<td class="num">${evening.snf != null ? Number(evening.snf).toFixed(1) : '-'}</td>` : ''}<td class="num">${Number(evening.ratePerLiter ?? 0).toFixed(2)}</td><td class="num">${n(evening.amount)}</td>`
+  : `<td colspan="${sessionColspan}" style="text-align:center;color:#aaa">-</td>`;
     return `<tr><td class="dc">${d}</td>${mCells}${eCells}</tr>`;
   }).join('');
 }
